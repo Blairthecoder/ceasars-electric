@@ -137,6 +137,94 @@
       sourcePage.value = document.referrer;
     }
 
+    // Contact validation: leads must leave a working US phone number and a real email.
+    var phoneInput = document.getElementById('lead-phone');
+    var emailInput = document.getElementById('lead-email');
+    var phoneHelp = 'We call or text this number first.';
+    var emailHelp = 'Backup contact and where we send your written quote.';
+    var BUSINESS_PHONE = '3373094115';
+    var BLOCKED_EMAIL_DOMAINS = ['example.com', 'example.org', 'example.net', 'test.com', 'test.net', 'domain.com', 'email.co', 'mailinator.com', 'guerrillamail.com', 'sharklasers.com', 'yopmail.com', '10minutemail.com', 'tempmail.com', 'temp-mail.org', 'throwawaymail.com', 'trashmail.com', 'getnada.com', 'dispostable.com', 'maildrop.cc', 'fakeinbox.com'];
+    var EMAIL_TYPOS = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmaill.com': 'gmail.com', 'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'outlok.com': 'outlook.com', 'outlook.co': 'outlook.com', 'iclod.com': 'icloud.com', 'icloud.co': 'icloud.com', 'aol.co': 'aol.com', 'suddenlink.com': 'suddenlink.net', 'att.com': 'att.net', 'comcast.com': 'comcast.net' };
+
+    function phoneDigits(value) {
+      var d = String(value || '').replace(/\D/g, '');
+      if (d.length === 11 && d.charAt(0) === '1') d = d.slice(1);
+      return d;
+    }
+
+    // Returns an error message, or '' when the number is a dialable US (NANP) number.
+    function phoneProblem(value) {
+      var d = phoneDigits(value);
+      if (!d) return 'Enter your phone number so Jevante can reach you.';
+      if (d.length !== 10) return 'Enter a 10-digit phone number, including the area code.';
+      var area = d.slice(0, 3), exchange = d.slice(3, 6), line = d.slice(6);
+      if (/^[01]/.test(area) || /^[01]/.test(exchange)) return 'That number is not a valid US phone number. Check the area code and first three digits.';
+      if (/^\d11$/.test(area) || /^\d11$/.test(exchange) || area === '555' || area.charAt(1) === '9') return 'That number is not a valid US phone number. Please double-check it.';
+      if (exchange === '555') return 'That is a placeholder number. Enter the number you actually answer.';
+      if (/^(\d)\1{9}$/.test(d) || d === '1234567890' || d === '0123456789' || /^(\d)\1{6}$/.test(exchange + line)) return 'That does not look like a real number. Enter the number you actually answer.';
+      if (d === BUSINESS_PHONE) return 'That is our number. Enter your own phone number so we can call you back.';
+      return '';
+    }
+
+    function formatPhone(value) {
+      var d = phoneDigits(value);
+      return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : value;
+    }
+
+    function emailProblem(value) {
+      var v = String(value || '').trim().toLowerCase();
+      if (!v) return 'Enter your email address.';
+      if (!/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v) || v.indexOf('..') !== -1) return 'Enter a complete email address, like name@gmail.com.';
+      var local = v.split('@')[0], domain = v.split('@')[1];
+      if (EMAIL_TYPOS[domain]) return 'Did you mean ' + local + '@' + EMAIL_TYPOS[domain] + '? Please correct the email.';
+      if (BLOCKED_EMAIL_DOMAINS.indexOf(domain) !== -1) return 'Please use an email address you check. Temporary or placeholder addresses cannot receive your quote.';
+      if (/^(test|asdf|none|na|no|noemail|nope|fake|abc|xxx+|aaa+)$/.test(local)) return 'Please use an email address you check so we can send your quote.';
+      return '';
+    }
+
+    function showFieldState(input, msgId, problem, help) {
+      var msg = document.getElementById(msgId);
+      input.setCustomValidity(problem);
+      input.classList.toggle('is-invalid', !!problem);
+      input.classList.toggle('is-valid', !problem);
+      input.setAttribute('aria-invalid', problem ? 'true' : 'false');
+      if (msg) {
+        msg.textContent = problem || help;
+        msg.classList.toggle('is-error', !!problem);
+      }
+    }
+
+    function checkPhone(final) {
+      if (!phoneInput) return '';
+      var problem = phoneProblem(phoneInput.value);
+      if (!problem) {
+        phoneInput.value = formatPhone(phoneInput.value);
+        showFieldState(phoneInput, 'phone-msg', '', 'We will call or text ' + phoneInput.value + '.');
+      } else if (final || phoneInput.classList.contains('is-invalid')) {
+        showFieldState(phoneInput, 'phone-msg', problem, phoneHelp);
+      }
+      return problem;
+    }
+
+    function checkEmail(final) {
+      if (!emailInput) return '';
+      emailInput.value = emailInput.value.trim();
+      var problem = emailProblem(emailInput.value);
+      if (!problem || final || emailInput.classList.contains('is-invalid')) {
+        showFieldState(emailInput, 'email-msg', problem, emailHelp);
+      }
+      return problem;
+    }
+
+    if (phoneInput) {
+      phoneInput.addEventListener('blur', function () { if (phoneInput.value) checkPhone(true); });
+      phoneInput.addEventListener('input', function () { if (phoneInput.classList.contains('is-invalid')) checkPhone(false); });
+    }
+    if (emailInput) {
+      emailInput.addEventListener('blur', function () { if (emailInput.value) checkEmail(true); });
+      emailInput.addEventListener('input', function () { if (emailInput.classList.contains('is-invalid')) checkEmail(false); });
+    }
+
     form.addEventListener('input', function () {
       if (!formStarted) {
         formStarted = true;
@@ -147,6 +235,19 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (errorBox) { errorBox.hidden = true; errorBox.textContent = ''; }
+      var phoneIssue = checkPhone(true);
+      var emailIssue = checkEmail(true);
+      if (phoneIssue || emailIssue) {
+        var firstBad = phoneIssue ? phoneInput : emailInput;
+        if (errorBox) {
+          errorBox.textContent = phoneIssue && emailIssue ? 'Please fix your phone number and email so Jevante can reach you.' : (phoneIssue || emailIssue);
+          errorBox.hidden = false;
+        }
+        firstBad.focus();
+        firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        track('form_error', { form_id: 'quote-form', reason: phoneIssue && emailIssue ? 'invalid_phone_and_email' : (phoneIssue ? 'invalid_phone' : 'invalid_email') });
+        return;
+      }
       if (photo && photo.files && photo.files[0] && photo.files[0].size > 8 * 1024 * 1024) {
         if (errorBox) {
           errorBox.textContent = 'That photo is larger than 8 MB. Choose a smaller image or submit without a photo.';

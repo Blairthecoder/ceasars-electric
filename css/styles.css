@@ -236,6 +236,10 @@ label.field .lbl{display:block;font-family:'Archivo',sans-serif;font-weight:700;
 .field input,.field select,.field textarea{width:100%;padding:13px 14px;border:1.5px solid #E1DCD1;border-radius:10px;font-size:15px;background:var(--paper);color:var(--ink);font-family:inherit;}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);outline:none;background:#fff;}
 .field textarea{resize:vertical;}
+.field-msg{display:block;margin-top:6px;font-size:12.5px;line-height:1.45;color:#738197;}
+.field-msg.is-error{color:#8A2414;font-weight:600;}
+.field input.is-invalid{border-color:#C2412B;background:#FFF7F5;}
+.field input.is-valid{border-color:#3C8D5A;}
 
 /* article */
 .article{max-width:760px;margin:0 auto;}
